@@ -10,6 +10,21 @@
             <key>cell</key>
             <string>PSGroupCell</string>
             <key>label</key>
+            <string>DOWNLOADS_MANAGER_GROUP</string>
+        </dict>
+        <dict>
+            <key>cell</key>
+            <string>PSButtonCell</string>
+            <key>action</key>
+            <string>openDownloadsManager</string>
+            <key>label</key>
+            <string>OPEN_DOWNLOADS_MANAGER</string>
+        </dict>
+
+        <dict>
+            <key>cell</key>
+            <string>PSGroupCell</string>
+            <key>label</key>
             <string>MASTER_MODULES</string>
             <key>footerText</key>
             <string>MASTER_FOOTER</string>
@@ -67,6 +82,174 @@
             <key>cell</key>
             <string>PSGroupCell</string>
             <key>label</key>
+            <string>SMART_FEATURES_GROUP</string>
+            <key>footerText</key>
+            <string>SMART_FEATURES_FOOTER</string>
+        </dict>
+        <dict>
+            <key>cell</key>
+            <string>PSSwitchCell</string>
+            <key>default</key>
+            <true/>
+            <key>defaults</key>
+            <string>com.mediapulse.pro</string>
+            <key>key</key>
+            <string>cookiesSync</string>
+            <key>label</key>
+            <string>COOKIES_SYNC</string>
+        </dict>
+        <dict>
+            <key>cell</key>
+            <string>PSSwitchCell</string>
+            <key>default</key>
+            <true/>
+            <key>defaults</key>
+            <string>com.mediapulse.pro</string>
+            <key>key</key>
+            <string>compatRetry</string>
+            <key>label</key>
+            <string>COMPAT_RETRY</string>
+        </dict>
+        <dict>
+            <key>cell</key>
+            <string>PSSwitchCell</string>
+            <key>default</key>
+            <true/>
+            <key>defaults</key>
+            <string>com.mediapulse.pro</string>
+            <key>key</key>
+            <string>localNotifications</string>
+            <key>label</key>
+            <string>LOCAL_NOTIFS</string>
+        </dict>
+        <dict>
+            <key>cell</key>
+            <string>PSSwitchCell</string>
+            <key>default</key>
+            <true/>
+            <key>defaults</key>
+            <string>com.mediapulse.pro</string>
+            <key>key</key>
+            <string>clipboardDetect</string>
+            <key>label</key>
+            <string>CLIPBOARD_DETECT</string>
+        </dict>
+        <dict>
+            <key>cell</key>
+            <string>PSSwitchCell</string>
+            <key>default</key>
+            <false/>
+            <key>defaults</key>
+            <string>com.mediapulse.pro</string>
+            <key>key</key>
+            <string>allowPlaylists</string>
+            <key>label</key>
+            <string>ALLOW_PLAYLISTS</string>
+        </dict>
+        <dict>
+            <key>cell</key>
+            <string>PSLinkListCell</string>
+            <key>detail</key>
+            <string>PSListItemsController</string>
+            <key>default</key>
+            <integer>2</integer>
+            <key>defaults</key>
+            <string>com.mediapulse.pro</string>
+            <key>key</key>
+            <string>maxConcurrent</string>
+            <key>label</key>
+            <string>MAX_CONCURRENT</string>
+            <key>validTitles</key>
+            <array>
+                <string>1 Download at a time</string>
+                <string>2 Simultaneous Downloads</string>
+                <string>3 Simultaneous Downloads</string>
+            </array>
+            <key>validValues</key>
+            <array>
+                <integer>1</integer>
+                <integer>2</integer>
+                <integer>3</integer>
+            </array>
+        </dict>
+
+        <dict>
+            <key>cell</key>
+            <string>PSGroupCell</string>
+            <key>label</key>
+            <string>STORAGE_NAMING_GROUP</string>
+        </dict>
+        <dict>
+            <key>cell</key>
+            <string>PSLinkListCell</string>
+            <key>detail</key>
+            <string>PSListItemsController</string>
+            <key>default</key>
+            <string>rootless</string>
+            <key>defaults</key>
+            <string>com.mediapulse.pro</string>
+            <key>key</key>
+            <string>saveLocationPreset</string>
+            <key>label</key>
+            <string>SAVE_LOCATION</string>
+            <key>validTitles</key>
+            <array>
+                <string>Rootless Default (/var/jb/.../MediaPulse)</string>
+                <string>Mobile Downloads (/var/mobile/Media/Downloads/MediaPulse)</string>
+                <string>Custom Path (Below)</string>
+            </array>
+            <key>validValues</key>
+            <array>
+                <string>rootless</string>
+                <string>mobile</string>
+                <string>custom</string>
+            </array>
+        </dict>
+        <dict>
+            <key>cell</key>
+            <string>PSEditTextCell</string>
+            <key>default</key>
+            <string>/var/mobile/Media/Downloads/MediaPulse</string>
+            <key>defaults</key>
+            <string>com.mediapulse.pro</string>
+            <key>key</key>
+            <string>customSavePath</string>
+            <key>label</key>
+            <string>CUSTOM_PATH</string>
+        </dict>
+        <dict>
+            <key>cell</key>
+            <string>PSLinkListCell</string>
+            <key>detail</key>
+            <string>PSListItemsController</string>
+            <key>default</key>
+            <string>title_id</string>
+            <key>defaults</key>
+            <string>com.mediapulse.pro</string>
+            <key>key</key>
+            <string>filenameTemplate</string>
+            <key>label</key>
+            <string>FILENAME_TEMPLATE</string>
+            <key>validTitles</key>
+            <array>
+                <string>Title [ID]</string>
+                <string>Title [Quality 1080p/4K]</string>
+                <string>Date - Title</string>
+                <string>Title Only</string>
+            </array>
+            <key>validValues</key>
+            <array>
+                <string>title_id</string>
+                <string>title_quality</string>
+                <string>title_date</string>
+                <string>title_only</string>
+            </array>
+        </dict>
+
+        <dict>
+            <key>cell</key>
+            <string>PSGroupCell</string>
+            <key>label</key>
             <string>FORMATS_CODECS</string>
             <key>footerText</key>
             <string>FORMATS_FOOTER</string>
@@ -88,7 +271,7 @@
             <array>
                 <string>Original Quality (Stream Copy)</string>
                 <string>Photos-Ready MP4 (H.264/HEVC)</string>
-                <string>Audio Only (Lossless/AAC/Opus)</string>
+                <string>Audio Only (AAC/MP3/FLAC/ALAC/Opus/WAV/AIFF)</string>
             </array>
             <key>validValues</key>
             <array>
@@ -117,6 +300,9 @@
                 <string>MP4 (Universal)</string>
                 <string>WebM (VP9 / AV1 / Opus)</string>
                 <string>MOV (Apple / ProRes)</string>
+                <string>AVI</string>
+                <string>FLV</string>
+                <string>TS (MPEG-TS)</string>
             </array>
             <key>validValues</key>
             <array>
@@ -125,6 +311,9 @@
                 <string>mp4</string>
                 <string>webm</string>
                 <string>mov</string>
+                <string>avi</string>
+                <string>flv</string>
+                <string>ts</string>
             </array>
         </dict>
         <dict>
@@ -145,16 +334,20 @@
                 <string>M4A (AAC Original)</string>
                 <string>MP3 (320kbps)</string>
                 <string>FLAC (Lossless)</string>
+                <string>ALAC (Apple Lossless)</string>
                 <string>Opus</string>
                 <string>WAV (PCM)</string>
+                <string>AIFF (Uncompressed)</string>
             </array>
             <key>validValues</key>
             <array>
                 <string>m4a</string>
                 <string>mp3</string>
                 <string>flac</string>
+                <string>alac</string>
                 <string>opus</string>
                 <string>wav</string>
+                <string>aiff</string>
             </array>
         </dict>
         <dict>

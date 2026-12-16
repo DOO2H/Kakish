@@ -3,8 +3,9 @@ set -e
 
 mkdir -p /var/jb/var/mobile/Media/MediaPulse/Queue
 mkdir -p /var/jb/var/mobile/Media/Downloads/MediaPulse
+mkdir -p /var/mobile/Media/Downloads/MediaPulse
 mkdir -p /var/jb/var/mobile/Library/Preferences
-chown -R mobile:mobile /var/jb/var/mobile/Media/MediaPulse /var/jb/var/mobile/Media/Downloads/MediaPulse || true
+chown -R mobile:mobile /var/jb/var/mobile/Media/MediaPulse /var/jb/var/mobile/Media/Downloads/MediaPulse /var/mobile/Media/Downloads/MediaPulse || true
 
 chmod 0755 /var/jb/usr/bin/mediapulsed /var/jb/usr/bin/mediapulse-ctl || true
 chown root:wheel /var/jb/Library/LaunchDaemons/com.mediapulse.pro.daemon.plist || true

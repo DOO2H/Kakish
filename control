@@ -1,8 +1,8 @@
 Package: com.mediapulse.pro
 Name: MediaPulse Pro
-Version: 1.0.1
+Version: 1.2.0
 Architecture: iphoneos-arm64
-Description: All-in-one rootless Safari media sniffer & background multi-thread downloader supporting MP4, MKV, WebM, MOV, AVI, TS, M4V, AV1, VP9, HEVC, FLAC, Opus, and embedded SRT/VTT/ASS subtitles.
+Description: Ultimate Rootless Safari Media Sniffer, Quality Picker, Cookies Sync, Batch/Playlist Concurrent Downloader, Local Notifications, Clipboard/URL Importer, Files App Export & Extended Formats (MP4, MKV, WebM, MOV, AVI, TS, M4V, FLV, 3GP, WMV, ASF, OGV, RMVB, ALAC, AIFF, FLAC, Opus, DTS, SRT/VTT/ASS/TTML/SBV/LRC).
 Maintainer: DOO2H
 Author: DOO2H
 Section: Tweaks
