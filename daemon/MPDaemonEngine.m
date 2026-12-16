@@ -334,8 +334,10 @@ static BOOL MPIsSafePathInsideDir(NSString *candidate, NSString *allowedDir) {
     if (spawnRes == 0) {
         dispatch_group_t grp = dispatch_group_create();
         dispatch_queue_t q = dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0);
-        dispatch_group_async(grp, q, ^{ [self drainFD:outPipe[0] lineBlock:stdoutBlock]; close(outPipe[0]); });
-        dispatch_group_async(grp, q, ^{ [self drainFD:errPipe[0] lineBlock:stderrBlock]; close(errPipe[0]); });
+        int stdoutFD = outPipe[0];
+        int stderrFD = errPipe[0];
+        dispatch_group_async(grp, q, ^{ [self drainFD:stdoutFD lineBlock:stdoutBlock]; close(stdoutFD); });
+        dispatch_group_async(grp, q, ^{ [self drainFD:stderrFD lineBlock:stderrBlock]; close(stderrFD); });
         dispatch_group_wait(grp, DISPATCH_TIME_FOREVER);
     } else {
         close(outPipe[0]);
