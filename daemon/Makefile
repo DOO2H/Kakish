@@ -1,0 +1,9 @@
+include $(THEOS)/makefiles/common.mk
+
+TOOL_NAME = mediapulsed
+mediapulsed_FILES = main.m MPDaemonEngine.m ../Shared/MPSharedConfig.m
+mediapulsed_CFLAGS = -fobjc-arc -I../Shared
+mediapulsed_FRAMEWORKS = Foundation CoreFoundation Security Photos UIKit
+mediapulsed_INSTALL_PATH = /usr/bin
+
+include $(THEOS_MAKE_PATH)/tool.mk
