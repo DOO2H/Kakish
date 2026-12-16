@@ -206,7 +206,7 @@ static void MPExportNetscapeCookiesForWebView(WKWebView *webView, NSString *targ
 @property (nonatomic, strong) UIProgressView *progressBar;
 @property (nonatomic, strong) UIButton *pauseResumeBtn;
 @property (nonatomic, strong) UIButton *stopBtn;
-@property (nonatomic, strong) UIButton *copyActionButton;
+@property (nonatomic, strong) UIButton *actionCopyButton;
 @property (nonatomic, strong) UIButton *deleteBtn;
 @property (nonatomic, copy) void (^onPauseResume)(void);
 @property (nonatomic, copy) void (^onStop)(void);
@@ -240,10 +240,10 @@ static void MPExportNetscapeCookiesForWebView(WKWebView *webView, NSString *targ
 
         _pauseResumeBtn = [self makeActionButtonWithSymbol:@"pause.fill" color:[UIColor systemOrangeColor] action:@selector(tapPauseResume)];
         _stopBtn = [self makeActionButtonWithSymbol:@"stop.fill" color:[UIColor systemRedColor] action:@selector(tapStop)];
-        _copyActionButton = [self makeActionButtonWithSymbol:@"doc.on.doc" color:[UIColor systemBlueColor] action:@selector(tapCopy)];
+        _actionCopyButton = [self makeActionButtonWithSymbol:@"doc.on.doc" color:[UIColor systemBlueColor] action:@selector(tapCopy)];
         _deleteBtn = [self makeActionButtonWithSymbol:@"trash.fill" color:[UIColor systemGrayColor] action:@selector(tapDelete)];
 
-        UIStackView *btnStack = [[UIStackView alloc] initWithArrangedSubviews:@[_pauseResumeBtn, _stopBtn, _copyActionButton, _deleteBtn]];
+        UIStackView *btnStack = [[UIStackView alloc] initWithArrangedSubviews:@[_pauseResumeBtn, _stopBtn, _actionCopyButton, _deleteBtn]];
         btnStack.axis = UILayoutConstraintAxisHorizontal;
         btnStack.spacing = 10;
         btnStack.distribution = UIStackViewDistributionFillEqually;
