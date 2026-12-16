@@ -1,4 +1,4 @@
-name: Build MediaPulse Pro Rootless (.deb + Release)
+name: Build MediaPulse Pro v1.3.0 Rootless (.deb + Release)
 
 on:
   push:
@@ -123,25 +123,21 @@ jobs:
           echo "$CONTENTS" | grep -q "/var/jb/Library/MobileSubstrate/DynamicLibraries/MediaPulseSafari.dylib"
           file /tmp/deb_audit/var/jb/usr/bin/mediapulsed
           file /tmp/deb_audit/var/jb/Library/MobileSubstrate/DynamicLibraries/MediaPulseSafari.dylib
-          echo "All MediaPulse Pro rootless Dopamine package checks PASSED!"
+          echo "All MediaPulse Pro v1.3.0 rootless Dopamine package checks PASSED!"
 
       - name: Upload Rootless .deb Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: MediaPulse-Pro-Rootless-Dopamine-deb
+          name: MediaPulse-Pro-v1.3.0-Rootless-Dopamine-deb
           path: packages/*.deb
           retention-days: 30
 
       - name: Publish Direct-Download GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.1-build-${{ github.run_number }}
-          name: MediaPulse Pro v1.0.1 (Build ${{ github.run_number }})
+          tag_name: v1.3.0-build-${{ github.run_number }}
+          name: MediaPulse Pro v1.3.0 (Build ${{ github.run_number }})
           body: |
-            Automated Rootless Dopamine (`arm64` + `arm64e`, iOS 15.0+) build of **MediaPulse Pro**.
-            - Safari floating download button with live Fetch/XHR/HTML5 media & subtitle detector
-            - Background rootless daemon (`mediapulsed`) powered by `yt-dlp`, `FFmpeg`, and multi-thread `aria2c`
-            - Supports MP4, MKV, WebM, MOV, AVI, TS, M4V, H.264, HEVC, AV1, VP9, ProRes, AAC, Opus, AC-3, E-AC-3, FLAC, PCM, and SRT/VTT/ASS subtitles
-            - Individual module toggles & bilingual Arabic/English support
+            Automated Rootless Dopamine (`arm64` + `arm64e`, iOS 15.0+) build of **MediaPulse Pro v1.3.0**.
           files: packages/*.deb
           make_latest: true

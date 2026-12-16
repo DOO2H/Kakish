@@ -2,20 +2,29 @@
 set -e
 
 mkdir -p /var/jb/var/mobile/Media/MediaPulse/Queue
+mkdir -p /var/jb/var/mobile/Media/MediaPulse/Logs
+mkdir -p /var/jb/var/mobile/Media/MediaPulse/bin
 mkdir -p /var/jb/var/mobile/Media/Downloads/MediaPulse
+mkdir -p /var/mobile/Media/Downloads/MediaPulse
 mkdir -p /var/jb/var/mobile/Library/Preferences
-chown -R mobile:mobile /var/jb/var/mobile/Media/MediaPulse /var/jb/var/mobile/Media/Downloads/MediaPulse || true
+mkdir -p /var/jb/tmp
+chmod 1777 /var/jb/tmp || true
 
+chown -R mobile:mobile /var/jb/var/mobile/Media/MediaPulse /var/jb/var/mobile/Media/Downloads/MediaPulse /var/mobile/Media/Downloads/MediaPulse || true
 chmod 0755 /var/jb/usr/bin/mediapulsed /var/jb/usr/bin/mediapulse-ctl || true
 chown root:wheel /var/jb/Library/LaunchDaemons/com.mediapulse.pro.daemon.plist || true
 chmod 0644 /var/jb/Library/LaunchDaemons/com.mediapulse.pro.daemon.plist || true
 
-if [ -x /var/jb/bin/launchctl ]; then
-    /var/jb/bin/launchctl unload /var/jb/Library/LaunchDaemons/com.mediapulse.pro.daemon.plist 2>/dev/null || true
-    /var/jb/bin/launchctl load -w /var/jb/Library/LaunchDaemons/com.mediapulse.pro.daemon.plist 2>/dev/null || true
-elif [ -x /var/jb/usr/bin/launchctl ]; then
-    /var/jb/usr/bin/launchctl unload /var/jb/Library/LaunchDaemons/com.mediapulse.pro.daemon.plist 2>/dev/null || true
-    /var/jb/usr/bin/launchctl load -w /var/jb/Library/LaunchDaemons/com.mediapulse.pro.daemon.plist 2>/dev/null || true
+PLIST="/var/jb/Library/LaunchDaemons/com.mediapulse.pro.daemon.plist"
+LAUNCHCTL=""
+if [ -x /var/jb/bin/launchctl ]; then LAUNCHCTL="/var/jb/bin/launchctl"
+elif [ -x /var/jb/usr/bin/launchctl ]; then LAUNCHCTL="/var/jb/usr/bin/launchctl"
+elif [ -x /bin/launchctl ]; then LAUNCHCTL="/bin/launchctl"
+fi
+
+if [ -n "$LAUNCHCTL" ]; then
+    "$LAUNCHCTL" bootout system/com.mediapulse.pro.daemon 2>/dev/null || "$LAUNCHCTL" unload "$PLIST" 2>/dev/null || true
+    "$LAUNCHCTL" bootstrap system "$PLIST" 2>/dev/null || "$LAUNCHCTL" load -w "$PLIST" 2>/dev/null || true
 fi
 
 exit 0

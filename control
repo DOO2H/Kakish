@@ -1,9 +1,10 @@
 Package: com.mediapulse.pro
 Name: MediaPulse Pro
-Version: 1.0.1
+Version: 1.3.0
 Architecture: iphoneos-arm64
-Description: All-in-one rootless Safari media sniffer & background multi-thread downloader supporting MP4, MKV, WebM, MOV, AVI, TS, M4V, AV1, VP9, HEVC, FLAC, Opus, and embedded SRT/VTT/ASS subtitles.
+Description: Ultimate Rootless Safari Media Sniffer (JS + Content-Type + AVURLAsset), Max Quality Picker (4K/8K/60fps/HDR + DRM Detection), Turbo Max Speed Engine (16x aria2c + Concurrent HLS/DASH Fragments), Live Floating Progress HUD (Speed, Elapsed Time, ETA & Progress Bar), Cookies Sync, Process-Group Pause/Resume, Auto yt-dlp Installer, Hardware Photos Transcode, and Extended Formats Support.
 Maintainer: DOO2H
 Author: DOO2H
 Section: Tweaks
 Depends: firmware (>= 15.0), mobilesubstrate (>= 0.9.5000), preferenceloader, ffmpeg, aria2, python3
+Recommends: yt-dlp
