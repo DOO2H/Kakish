@@ -1,18 +1,16 @@
-#!/bin/sh
-set -e
+#!/var/jb/bin/sh
+export PATH="/var/jb/usr/local/bin:/var/jb/usr/bin:/var/jb/bin:/var/jb/usr/sbin:/var/jb/sbin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 
-# Ensure all required directories and permissions exist
-mkdir -p /var/jb/tmp
+mkdir -p /var/jb/tmp || true
 chmod 1777 /var/jb/tmp || true
 
-mkdir -p /var/jb/usr/local/bin
-mkdir -p /var/jb/var/mobile/Media/MediaPulse/Queue
-mkdir -p /var/jb/var/mobile/Media/Downloads
-mkdir -p /var/mobile/Media/Downloads/MediaPulse
-mkdir -p /var/jb/var/mobile/Library/Preferences
-mkdir -p /var/mobile/Library/Preferences
+mkdir -p /var/jb/usr/local/bin || true
+mkdir -p /var/jb/var/mobile/Media/MediaPulse/Queue || true
+mkdir -p /var/jb/var/mobile/Media/Downloads || true
+mkdir -p /var/mobile/Media/Downloads/MediaPulse || true
+mkdir -p /var/jb/var/mobile/Library/Preferences || true
+mkdir -p /var/mobile/Library/Preferences || true
 
-# Keep backward-compatible symlink to downloads directory
 if [ ! -e /var/jb/var/mobile/Media/Downloads/MediaPulse ]; then
     ln -s /var/mobile/Media/Downloads/MediaPulse /var/jb/var/mobile/Media/Downloads/MediaPulse || true
 fi
@@ -22,7 +20,6 @@ chmod 0755 /var/jb/usr/bin/mediapulsed /var/jb/usr/bin/mediapulse-ctl || true
 chown root:wheel /var/jb/Library/LaunchDaemons/com.mediapulse.pro.daemon.plist || true
 chmod 0644 /var/jb/Library/LaunchDaemons/com.mediapulse.pro.daemon.plist || true
 
-# Find launchctl across rootless/standard paths
 LAUNCHCTL=""
 for p in /var/jb/bin/launchctl /var/jb/usr/bin/launchctl /bin/launchctl /sbin/launchctl; do
     if [ -x "$p" ]; then
@@ -33,7 +30,6 @@ done
 
 PLIST="/var/jb/Library/LaunchDaemons/com.mediapulse.pro.daemon.plist"
 if [ -n "$LAUNCHCTL" ] && [ -f "$PLIST" ]; then
-    # Modern Rootless bootstrap + kickstart with fallback to legacy load
     "$LAUNCHCTL" bootout system/com.mediapulse.pro.daemon 2>/dev/null || "$LAUNCHCTL" unload "$PLIST" 2>/dev/null || true
     "$LAUNCHCTL" bootstrap system "$PLIST" 2>/dev/null || "$LAUNCHCTL" load -w "$PLIST" 2>/dev/null || true
     "$LAUNCHCTL" kickstart -k system/com.mediapulse.pro.daemon 2>/dev/null || true
