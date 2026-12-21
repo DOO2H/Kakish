@@ -27,14 +27,124 @@ jobs:
           echo "THEOS=$THEOS" >> "$GITHUB_ENV"
           bash -c "$(curl -fsSL https://raw.githubusercontent.com/theos/theos/master/bin/install-theos)"
 
-      - name: Fix DEBIAN scripts permissions & shebang
+      - name: Apply Rootless Daemon & Layout Fixes
         run: |
+          # 1. Fix layout path so Theos rootless does not double-prefix /var/jb/var/jb
+          if [ -d layout/var/jb ]; then
+            cp -a layout/var/jb/. layout/
+            rm -rf layout/var
+          fi
+
+          # 2. Remove platform-application from daemon entitlements (prevents Dopamine SIGKILL)
+          cat << 'EOF' > daemon/entitlements.plist
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+              <key>com.apple.private.security.no-sandbox</key>
+              <true/>
+              <key>com.apple.private.security.container-required</key>
+              <false/>
+          </dict>
+          </plist>
+          EOF
+
+          # 3. Guarantee daemon/main.m stays alive via dispatch_main()
+          cat << 'EOF' > daemon/main.m
+          #import <Foundation/Foundation.h>
+          #import <dispatch/dispatch.h>
+          #import <signal.h>
+          #import "MPDaemonEngine.h"
+
+          int main(int argc, char *argv[]) {
+              @autoreleasepool {
+                  signal(SIGPIPE, SIG_IGN);
+                  [[MPDaemonEngine sharedEngine] start];
+              }
+              dispatch_main();
+              return 0;
+          }
+          EOF
+
+          # 4. Write bulletproof Rootless postinst with live health check in Sileo
+          cat << 'EOF' > layout/DEBIAN/postinst
+          #!/var/jb/bin/sh
+          export PATH="/var/jb/usr/local/bin:/var/jb/usr/bin:/var/jb/bin:/var/jb/usr/sbin:/var/jb/sbin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+
+          mkdir -p /var/jb/tmp /var/jb/usr/local/bin /var/jb/var/mobile/Media/MediaPulse/Queue /var/jb/var/mobile/Media/Downloads /var/mobile/Media/Downloads/MediaPulse /var/jb/var/mobile/Library/Preferences /var/mobile/Library/Preferences || true
+          chmod 1777 /var/jb/tmp || true
+          rm -f /var/jb/tmp/mediapulsed.out.log /var/jb/tmp/mediapulsed.err.log || true
+
+          if [ ! -e /var/jb/var/mobile/Media/Downloads/MediaPulse ]; then
+              ln -s /var/mobile/Media/Downloads/MediaPulse /var/jb/var/mobile/Media/Downloads/MediaPulse || true
+          fi
+
+          chown -R mobile:mobile /var/jb/var/mobile/Media/MediaPulse /var/mobile/Media/Downloads/MediaPulse /var/jb/usr/local/bin || true
+          chmod 0755 /var/jb/usr/bin/mediapulsed /var/jb/usr/bin/mediapulse-ctl || true
+          chown root:wheel /var/jb/Library/LaunchDaemons/com.mediapulse.pro.daemon.plist || true
+          chmod 0644 /var/jb/Library/LaunchDaemons/com.mediapulse.pro.daemon.plist || true
+
+          LAUNCHCTL=""
+          for p in /var/jb/usr/bin/launchctl /var/jb/bin/launchctl /bin/launchctl /sbin/launchctl; do
+              if [ -x "$p" ]; then
+                  LAUNCHCTL="$p"
+                  break
+              fi
+          done
+
+          PLIST="/var/jb/Library/LaunchDaemons/com.mediapulse.pro.daemon.plist"
+          if [ -n "$LAUNCHCTL" ] && [ -f "$PLIST" ]; then
+              echo "[MediaPulse] Starting daemon via $LAUNCHCTL..."
+              "$LAUNCHCTL" bootout system/com.mediapulse.pro.daemon 2>/dev/null || true
+              "$LAUNCHCTL" unload -w "$PLIST" 2>/dev/null || true
+              "$LAUNCHCTL" enable system/com.mediapulse.pro.daemon 2>/dev/null || true
+              "$LAUNCHCTL" bootstrap system "$PLIST" 2>/dev/null || "$LAUNCHCTL" load -w "$PLIST" || true
+              "$LAUNCHCTL" kickstart -k system/com.mediapulse.pro.daemon 2>/dev/null || true
+              sleep 1
+              if [ -x /var/jb/usr/bin/mediapulse-ctl ]; then
+                  echo "[MediaPulse] Health check:"
+                  /var/jb/usr/bin/mediapulse-ctl ping || true
+              fi
+          else
+              echo "[MediaPulse] ERROR: launchctl ($LAUNCHCTL) or plist ($PLIST) missing!"
+          fi
+
+          exit 0
+          EOF
+
           sed -i 's/\r$//' layout/DEBIAN/*
           sed -i '1s|^#!/bin/sh$|#!/var/jb/bin/sh|' layout/DEBIAN/*
           chmod 0755 layout/DEBIAN/*
 
       - name: Build Rootless DEB
         run: make clean package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless ADDITIONAL_CFLAGS="-Wno-nullability-completeness -Wno-deprecated-declarations -Wno-error" ADDITIONAL_OBJCFLAGS="-Wno-nullability-completeness -Wno-deprecated-declarations -Wno-error"
+
+      - name: Verify & Normalize Rootless DEB Paths
+        run: |
+          DEB=$(ls -1 packages/*.deb | head -n 1)
+          echo "=== Initial DEB contents ==="
+          dpkg-deb -c "$DEB"
+          if ! dpkg-deb -c "$DEB" | grep -q "var/jb/Library/LaunchDaemons/com.mediapulse.pro.daemon.plist" || dpkg-deb -c "$DEB" | grep -q "var/jb/var/jb"; then
+            echo "Normalizing Rootless paths inside DEB..."
+            rm -rf /tmp/deb_fix
+            dpkg-deb -R "$DEB" /tmp/deb_fix
+            if [ -d /tmp/deb_fix/var/jb/var/jb ]; then
+              cp -a /tmp/deb_fix/var/jb/var/jb/. /tmp/deb_fix/var/jb/
+              rm -rf /tmp/deb_fix/var/jb/var/jb
+            fi
+            if [ -d /tmp/deb_fix/Library ]; then
+              mkdir -p /tmp/deb_fix/var/jb/Library
+              cp -a /tmp/deb_fix/Library/. /tmp/deb_fix/var/jb/Library/
+              rm -rf /tmp/deb_fix/Library
+            fi
+            chmod 0755 /tmp/deb_fix/DEBIAN/*
+            chmod 0644 /tmp/deb_fix/var/jb/Library/LaunchDaemons/com.mediapulse.pro.daemon.plist
+            fakeroot dpkg-deb -b /tmp/deb_fix "$DEB"
+          fi
+          echo "=== Verified Final DEB contents ==="
+          dpkg-deb -c "$DEB"
+          dpkg-deb -c "$DEB" | grep -q "var/jb/Library/LaunchDaemons/com.mediapulse.pro.daemon.plist"
+          dpkg-deb -c "$DEB" | grep -q "var/jb/usr/bin/mediapulsed"
 
       - name: Upload DEB Package
         uses: actions/upload-artifact@v4
