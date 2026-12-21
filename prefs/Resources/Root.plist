@@ -62,6 +62,18 @@
             <key>label</key>
             <string>BG_DAEMON</string>
         </dict>
+        <dict>
+            <key>cell</key>
+            <string>PSSwitchCell</string>
+            <key>default</key>
+            <true/>
+            <key>defaults</key>
+            <string>com.mediapulse.pro</string>
+            <key>key</key>
+            <string>liveHudEnabled</string>
+            <key>label</key>
+            <string>LIVE_HUD</string>
+        </dict>
 
         <dict>
             <key>cell</key>
@@ -223,7 +235,7 @@
             <key>cell</key>
             <string>PSSliderCell</string>
             <key>default</key>
-            <integer>12</integer>
+            <integer>16</integer>
             <key>min</key>
             <integer>1</integer>
             <key>max</key>
@@ -234,6 +246,34 @@
             <string>com.mediapulse.pro</string>
             <key>key</key>
             <string>threadCount</string>
+        </dict>
+        <dict>
+            <key>cell</key>
+            <string>PSLinkListCell</string>
+            <key>detail</key>
+            <string>PSListItemsController</string>
+            <key>default</key>
+            <integer>2</integer>
+            <key>defaults</key>
+            <string>com.mediapulse.pro</string>
+            <key>key</key>
+            <string>maxConcurrent</string>
+            <key>label</key>
+            <string>MAX_CONCURRENT</string>
+            <key>validTitles</key>
+            <array>
+                <string>1</string>
+                <string>2 (Recommended)</string>
+                <string>3</string>
+                <string>4 (Max)</string>
+            </array>
+            <key>validValues</key>
+            <array>
+                <integer>1</integer>
+                <integer>2</integer>
+                <integer>3</integer>
+                <integer>4</integer>
+            </array>
         </dict>
         <dict>
             <key>cell</key>
