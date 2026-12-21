@@ -1,13 +1,13 @@
 #import <Foundation/Foundation.h>
+#import <dispatch/dispatch.h>
 #import <signal.h>
 #import "MPDaemonEngine.h"
 
 int main(int argc, char *argv[]) {
     @autoreleasepool {
-        // Prevent daemon crash if a client closes its IPC socket mid-write
         signal(SIGPIPE, SIG_IGN);
         [[MPDaemonEngine sharedEngine] start];
-        [[NSRunLoop currentRunLoop] run];
     }
+    dispatch_main();
     return 0;
 }
