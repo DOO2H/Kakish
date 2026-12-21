@@ -27,15 +27,55 @@ jobs:
           echo "THEOS=$THEOS" >> "$GITHUB_ENV"
           bash -c "$(curl -fsSL https://raw.githubusercontent.com/theos/theos/master/bin/install-theos)"
 
-      - name: Apply Rootless Daemon & Layout Fixes
+      - name: Apply Radical Rootless Daemon Fixes
         run: |
-          # 1. Fix layout path so Theos rootless does not double-prefix /var/jb/var/jb
+          # 1. Normalize layout directory to avoid /var/jb/var/jb duplication
           if [ -d layout/var/jb ]; then
             cp -a layout/var/jb/. layout/
             rm -rf layout/var
           fi
+          mkdir -p layout/Library/LaunchDaemons
 
-          # 2. Remove platform-application from daemon entitlements (prevents Dopamine SIGKILL)
+          # 2. Clean minimal iOS Rootless LaunchDaemon plist (no UserName/ProcessType session conflicts)
+          cat << 'EOF' > layout/Library/LaunchDaemons/com.mediapulse.pro.daemon.plist
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+              <key>Label</key>
+              <string>com.mediapulse.pro.daemon</string>
+              <key>ProgramArguments</key>
+              <array>
+                  <string>/var/jb/usr/bin/mediapulsed</string>
+              </array>
+              <key>RunAtLoad</key>
+              <true/>
+              <key>KeepAlive</key>
+              <true/>
+              <key>EnvironmentVariables</key>
+              <dict>
+                  <key>PATH</key>
+                  <string>/var/jb/usr/local/bin:/var/jb/usr/bin:/var/jb/bin:/var/jb/usr/sbin:/usr/local/bin:/usr/bin:/bin</string>
+                  <key>HOME</key>
+                  <string>/var/mobile</string>
+                  <key>TMPDIR</key>
+                  <string>/var/jb/tmp</string>
+                  <key>LANG</key>
+                  <string>en_US.UTF-8</string>
+                  <key>LC_ALL</key>
+                  <string>en_US.UTF-8</string>
+                  <key>PYTHONIOENCODING</key>
+                  <string>utf-8</string>
+              </dict>
+              <key>StandardOutPath</key>
+              <string>/var/jb/tmp/mediapulsed.out.log</string>
+              <key>StandardErrorPath</key>
+              <string>/var/jb/tmp/mediapulsed.err.log</string>
+          </dict>
+          </plist>
+          EOF
+
+          # 3. Safe Rootless entitlements (without platform-application)
           cat << 'EOF' > daemon/entitlements.plist
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -49,16 +89,46 @@ jobs:
           </plist>
           EOF
 
-          # 3. Guarantee daemon/main.m stays alive via dispatch_main()
+          # 4. Self-contained daemon main.m (closes inherited dpkg FDs, PID lock, ignores SIGHUP/SIGPIPE, dispatch_main)
           cat << 'EOF' > daemon/main.m
           #import <Foundation/Foundation.h>
           #import <dispatch/dispatch.h>
           #import <signal.h>
+          #import <unistd.h>
+          #import <sys/stat.h>
+          #import <stdio.h>
           #import "MPDaemonEngine.h"
 
+          static void MPEnsureSingleInstance(void) {
+              const char *pidPath = "/var/jb/tmp/mediapulsed.pid";
+              FILE *f = fopen(pidPath, "r");
+              if (f) {
+                  int oldPid = 0;
+                  if (fscanf(f, "%d", &oldPid) == 1 && oldPid > 1 && oldPid != getpid()) {
+                      kill(oldPid, SIGTERM);
+                      usleep(250000);
+                      kill(oldPid, SIGKILL);
+                  }
+                  fclose(f);
+              }
+              f = fopen(pidPath, "w");
+              if (f) {
+                  fprintf(f, "%d\n", getpid());
+                  fclose(f);
+              }
+          }
+
           int main(int argc, char *argv[]) {
+              // Prevent holding dpkg/Sileo pipes open when launched in background
+              for (int fd = 3; fd < 64; fd++) {
+                  close(fd);
+              }
+              umask(0022);
+              signal(SIGHUP, SIG_IGN);
+              signal(SIGPIPE, SIG_IGN);
+
               @autoreleasepool {
-                  signal(SIGPIPE, SIG_IGN);
+                  MPEnsureSingleInstance();
                   [[MPDaemonEngine sharedEngine] start];
               }
               dispatch_main();
@@ -66,10 +136,37 @@ jobs:
           }
           EOF
 
-          # 4. Write bulletproof Rootless postinst with live health check in Sileo
+          # 5. Clean prerm
+          cat << 'EOF' > layout/DEBIAN/prerm
+          #!/var/jb/bin/sh
+          export PATH="/var/jb/usr/local/bin:/var/jb/usr/bin:/var/jb/bin:/var/jb/usr/sbin:/var/jb/sbin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+          PLIST="/var/jb/Library/LaunchDaemons/com.mediapulse.pro.daemon.plist"
+          for p in /var/jb/usr/bin/launchctl /var/jb/bin/launchctl /bin/launchctl /sbin/launchctl; do
+              if [ -x "$p" ]; then
+                  "$p" unload -w "$PLIST" >/dev/null 2>&1 || true
+                  break
+              fi
+          done
+          if [ -f /var/jb/tmp/mediapulsed.pid ]; then
+              OLD_PID=$(cat /var/jb/tmp/mediapulsed.pid 2>/dev/null || true)
+              if [ -n "$OLD_PID" ]; then
+                  kill -9 "$OLD_PID" >/dev/null 2>&1 || true
+              fi
+              rm -f /var/jb/tmp/mediapulsed.pid || true
+          fi
+          killall -9 mediapulsed >/dev/null 2>&1 || true
+          exit 0
+          EOF
+
+          # 6. Bulletproof postinst: tries launchctl, and automatically starts detached daemon if Sileo session blocks launchctl (Error 134)
           cat << 'EOF' > layout/DEBIAN/postinst
           #!/var/jb/bin/sh
           export PATH="/var/jb/usr/local/bin:/var/jb/usr/bin:/var/jb/bin:/var/jb/usr/sbin:/var/jb/sbin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+          export HOME="/var/mobile"
+          export TMPDIR="/var/jb/tmp"
+          export LANG="en_US.UTF-8"
+          export LC_ALL="en_US.UTF-8"
+          export PYTHONIOENCODING="utf-8"
 
           mkdir -p /var/jb/tmp /var/jb/usr/local/bin /var/jb/var/mobile/Media/MediaPulse/Queue /var/jb/var/mobile/Media/Downloads /var/mobile/Media/Downloads/MediaPulse /var/jb/var/mobile/Library/Preferences /var/mobile/Library/Preferences || true
           chmod 1777 /var/jb/tmp || true
@@ -84,6 +181,16 @@ jobs:
           chown root:wheel /var/jb/Library/LaunchDaemons/com.mediapulse.pro.daemon.plist || true
           chmod 0644 /var/jb/Library/LaunchDaemons/com.mediapulse.pro.daemon.plist || true
 
+          # Stop any stale instance first
+          if [ -f /var/jb/tmp/mediapulsed.pid ]; then
+              OLD_PID=$(cat /var/jb/tmp/mediapulsed.pid 2>/dev/null || true)
+              if [ -n "$OLD_PID" ]; then
+                  kill -9 "$OLD_PID" >/dev/null 2>&1 || true
+              fi
+              rm -f /var/jb/tmp/mediapulsed.pid || true
+          fi
+          killall -9 mediapulsed >/dev/null 2>&1 || true
+
           LAUNCHCTL=""
           for p in /var/jb/usr/bin/launchctl /var/jb/bin/launchctl /bin/launchctl /sbin/launchctl; do
               if [ -x "$p" ]; then
@@ -94,19 +201,31 @@ jobs:
 
           PLIST="/var/jb/Library/LaunchDaemons/com.mediapulse.pro.daemon.plist"
           if [ -n "$LAUNCHCTL" ] && [ -f "$PLIST" ]; then
-              echo "[MediaPulse] Starting daemon via $LAUNCHCTL..."
-              "$LAUNCHCTL" bootout system/com.mediapulse.pro.daemon 2>/dev/null || true
-              "$LAUNCHCTL" unload -w "$PLIST" 2>/dev/null || true
-              "$LAUNCHCTL" enable system/com.mediapulse.pro.daemon 2>/dev/null || true
-              "$LAUNCHCTL" bootstrap system "$PLIST" 2>/dev/null || "$LAUNCHCTL" load -w "$PLIST" || true
-              "$LAUNCHCTL" kickstart -k system/com.mediapulse.pro.daemon 2>/dev/null || true
+              echo "[MediaPulse] Trying launchctl load..."
+              "$LAUNCHCTL" unload -w "$PLIST" >/dev/null 2>&1 || true
+              "$LAUNCHCTL" load -w "$PLIST" >/dev/null 2>&1 || true
               sleep 1
-              if [ -x /var/jb/usr/bin/mediapulse-ctl ]; then
-                  echo "[MediaPulse] Health check:"
-                  /var/jb/usr/bin/mediapulse-ctl ping || true
-              fi
-          else
-              echo "[MediaPulse] ERROR: launchctl ($LAUNCHCTL) or plist ($PLIST) missing!"
+          fi
+
+          # Verify if launchd started it; if blocked by Sileo session (error 134), launch detached directly
+          PING_OUT=""
+          if [ -x /var/jb/usr/bin/mediapulse-ctl ]; then
+              PING_OUT=$(/var/jb/usr/bin/mediapulse-ctl ping 2>/dev/null || true)
+          fi
+
+          if ! echo "$PING_OUT" | grep -q '"ok" : true' && ! echo "$PING_OUT" | grep -q '"ok":true'; then
+              echo "[MediaPulse] launchctl skipped in Sileo session; launching mediapulsed directly..."
+              (/var/jb/usr/bin/mediapulsed </dev/null >/var/jb/tmp/mediapulsed.out.log 2>/var/jb/tmp/mediapulsed.err.log &)
+              sleep 2
+              PING_OUT=$(/var/jb/usr/bin/mediapulse-ctl ping 2>/dev/null || true)
+          fi
+
+          echo "[MediaPulse] Health check:"
+          echo "$PING_OUT"
+
+          if ! echo "$PING_OUT" | grep -q '"ok" : true' && ! echo "$PING_OUT" | grep -q '"ok":true'; then
+              echo "[MediaPulse] Daemon stderr log:"
+              cat /var/jb/tmp/mediapulsed.err.log 2>/dev/null || true
           fi
 
           exit 0
@@ -122,10 +241,7 @@ jobs:
       - name: Verify & Normalize Rootless DEB Paths
         run: |
           DEB=$(ls -1 packages/*.deb | head -n 1)
-          echo "=== Initial DEB contents ==="
-          dpkg-deb -c "$DEB"
           if ! dpkg-deb -c "$DEB" | grep -q "var/jb/Library/LaunchDaemons/com.mediapulse.pro.daemon.plist" || dpkg-deb -c "$DEB" | grep -q "var/jb/var/jb"; then
-            echo "Normalizing Rootless paths inside DEB..."
             rm -rf /tmp/deb_fix
             dpkg-deb -R "$DEB" /tmp/deb_fix
             if [ -d /tmp/deb_fix/var/jb/var/jb ]; then
