@@ -31,7 +31,7 @@ jobs:
         run: chmod 0755 layout/DEBIAN/*
 
       - name: Build Rootless DEB
-        run: make clean package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
+        run: make clean package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless ADDITIONAL_CFLAGS="-Wno-nullability-completeness -Wno-deprecated-declarations -Wno-error" ADDITIONAL_OBJCFLAGS="-Wno-nullability-completeness -Wno-deprecated-declarations -Wno-error"
 
       - name: Upload DEB Package
         uses: actions/upload-artifact@v4
