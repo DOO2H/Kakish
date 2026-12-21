@@ -7,22 +7,25 @@ on:
 
 jobs:
   build:
-    runs-on: macos-latest-15
+    runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install build tools
-        run: brew install ldid dpkg fakeroot
+      - name: Install Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential fakeroot rsync curl perl git xz-utils zstd dpkg
 
-      - name: Setup Theos and iOS SDKs
+      - name: Setup Theos for Linux
+        env:
+          CI: true
+          DEBIAN_FRONTEND: noninteractive
         run: |
           export THEOS="$HOME/theos"
           echo "THEOS=$THEOS" >> "$GITHUB_ENV"
-          git clone --recursive https://github.com/theos/theos.git "$THEOS"
-          mkdir -p "$THEOS/sdks"
-          curl -fsSL https://github.com/theos/sdks/archive/master.tar.gz | tar -xz -C "$THEOS/sdks" --strip-components=1
+          bash -c "$(curl -fsSL https://raw.githubusercontent.com/theos/theos/master/bin/install-theos)"
 
       - name: Fix DEBIAN scripts permissions
         run: chmod 0755 layout/DEBIAN/*
