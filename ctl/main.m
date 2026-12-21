@@ -1,64 +1,38 @@
 #import <Foundation/Foundation.h>
 #import "MPSharedConfig.h"
-#import <sys/socket.h>
-#import <netinet/in.h>
-#import <arpa/inet.h>
-#import <unistd.h>
-
-static NSDictionary *SendDaemonCommand(NSDictionary *payload) {
-    int fd = socket(AF_INET, SOCK_STREAM, 0);
-    if (fd < 0) return @{@"ok": @NO, @"error": @"socket_failed"};
-
-    struct sockaddr_in addr;
-    memset(&addr, 0, sizeof(addr));
-    addr.sin_family = AF_INET;
-    addr.sin_addr.s_addr = inet_addr("127.0.0.1");
-    addr.sin_port = htons(MP_IPC_PORT);
-
-    if (connect(fd, (struct sockaddr *)&addr, sizeof(addr)) < 0) {
-        close(fd);
-        return @{@"ok": @NO, @"error": @"daemon_unreachable"};
-    }
-
-    NSData *reqData = [NSJSONSerialization dataWithJSONObject:payload options:0 error:nil];
-    write(fd, reqData.bytes, reqData.length);
-    write(fd, "\n", 1);
-
-    NSMutableData *respData = [NSMutableData data];
-    char buf[4096];
-    ssize_t n;
-    while ((n = read(fd, buf, sizeof(buf))) > 0) {
-        [respData appendBytes:buf length:n];
-    }
-    close(fd);
-
-    NSDictionary *resp = [NSJSONSerialization JSONObjectWithData:respData options:0 error:nil];
-    return resp ?: @{@"ok": @NO, @"error": @"bad_response"};
-}
 
 int main(int argc, char *argv[]) {
     @autoreleasepool {
         if (argc < 2) {
-            printf("Usage: mediapulse-ctl <status|ping|update|download <url> [mode]>\n");
+            printf("Usage: mediapulse-ctl <ping|status|probe <url>|download <url> [mode]|pause <id>|resume <id>|cancel <id>|retry <id>|update|install-ytdlp>\n");
             return 1;
         }
         NSString *cmd = [NSString stringWithUTF8String:argv[1]];
         NSDictionary *res = nil;
+        double timeout = 3.0;
+
         if ([cmd isEqualToString:@"ping"]) {
-            res = SendDaemonCommand(@{@"action": @"ping"});
+            res = [MPConfig sendDaemonRequestSync:@{@"action": @"ping"} timeoutSeconds:timeout];
         } else if ([cmd isEqualToString:@"status"]) {
-            res = SendDaemonCommand(@{@"action": @"status"});
-        } else if ([cmd isEqualToString:@"update"]) {
-            res = SendDaemonCommand(@{@"action": @"update_engines"});
+            res = [MPConfig sendDaemonRequestSync:@{@"action": @"status"} timeoutSeconds:timeout];
+        } else if ([cmd isEqualToString:@"update"] || [cmd isEqualToString:@"install-ytdlp"]) {
+            res = [MPConfig sendDaemonRequestSync:@{@"action": @"install_ytdlp"} timeoutSeconds:timeout];
+        } else if ([cmd isEqualToString:@"probe"] && argc >= 3) {
+            NSString *url = [NSString stringWithUTF8String:argv[2]];
+            res = [MPConfig sendDaemonRequestSync:@{@"action": @"probe", @"url": url} timeoutSeconds:15.0];
         } else if ([cmd isEqualToString:@"download"] && argc >= 3) {
             NSString *url = [NSString stringWithUTF8String:argv[2]];
             NSInteger mode = (argc >= 4) ? atoi(argv[3]) : [MPConfig defaultOutputMode];
-            res = SendDaemonCommand(@{@"action": @"enqueue", @"url": url, @"mode": @(mode)});
+            res = [MPConfig sendDaemonRequestSync:@{@"action": @"enqueue", @"url": url, @"mode": @(mode)} timeoutSeconds:timeout];
+        } else if (([cmd isEqualToString:@"pause"] || [cmd isEqualToString:@"resume"] || [cmd isEqualToString:@"cancel"] || [cmd isEqualToString:@"retry"]) && argc >= 3) {
+            NSString *tid = [NSString stringWithUTF8String:argv[2]];
+            res = [MPConfig sendDaemonRequestSync:@{@"action": cmd, @"id": tid} timeoutSeconds:timeout];
         } else {
-            printf("Unknown command.\n");
+            printf("Unknown command or missing arguments.\n");
             return 1;
         }
-        NSData *out = [NSJSONSerialization dataWithJSONObject:res options:NSJSONWritingPrettyPrinted error:nil];
+
+        NSData *out = [NSJSONSerialization dataWithJSONObject:(res ?: @{@"ok": @NO}) options:NSJSONWritingPrettyPrinted error:nil];
         printf("%s\n", [[[NSString alloc] initWithData:out encoding:NSUTF8StringEncoding] UTF8String]);
     }
     return 0;
