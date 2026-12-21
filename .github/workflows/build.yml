@@ -27,8 +27,11 @@ jobs:
           echo "THEOS=$THEOS" >> "$GITHUB_ENV"
           bash -c "$(curl -fsSL https://raw.githubusercontent.com/theos/theos/master/bin/install-theos)"
 
-      - name: Fix DEBIAN scripts permissions
-        run: chmod 0755 layout/DEBIAN/*
+      - name: Fix DEBIAN scripts permissions & shebang
+        run: |
+          sed -i 's/\r$//' layout/DEBIAN/*
+          sed -i '1s|^#!/bin/sh$|#!/var/jb/bin/sh|' layout/DEBIAN/*
+          chmod 0755 layout/DEBIAN/*
 
       - name: Build Rootless DEB
         run: make clean package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless ADDITIONAL_CFLAGS="-Wno-nullability-completeness -Wno-deprecated-declarations -Wno-error" ADDITIONAL_OBJCFLAGS="-Wno-nullability-completeness -Wno-deprecated-declarations -Wno-error"
