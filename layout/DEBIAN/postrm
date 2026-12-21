@@ -1,3 +1,4 @@
 #!/bin/sh
 set -e
+rm -f /var/jb/tmp/mediapulse_last.log /var/jb/tmp/mediapulsed.out.log /var/jb/tmp/mediapulsed.err.log || true
 exit 0

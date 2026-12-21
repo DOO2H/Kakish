@@ -1,10 +1,12 @@
 #!/bin/sh
 set -e
 
-if [ -x /var/jb/bin/launchctl ]; then
-    /var/jb/bin/launchctl unload /var/jb/Library/LaunchDaemons/com.mediapulse.pro.daemon.plist 2>/dev/null || true
-elif [ -x /var/jb/usr/bin/launchctl ]; then
-    /var/jb/usr/bin/launchctl unload /var/jb/Library/LaunchDaemons/com.mediapulse.pro.daemon.plist 2>/dev/null || true
-fi
+PLIST="/var/jb/Library/LaunchDaemons/com.mediapulse.pro.daemon.plist"
+for p in /var/jb/bin/launchctl /var/jb/usr/bin/launchctl /bin/launchctl /sbin/launchctl; do
+    if [ -x "$p" ]; then
+        "$p" bootout system/com.mediapulse.pro.daemon 2>/dev/null || "$p" unload "$PLIST" 2>/dev/null || true
+        break
+    fi
+done
 
 exit 0
