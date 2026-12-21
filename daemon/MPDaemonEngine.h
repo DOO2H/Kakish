@@ -3,6 +3,6 @@
 @interface MPDaemonEngine : NSObject
 + (instancetype)sharedEngine;
 - (void)start;
-- (void)enqueueTask:(NSDictionary *)task;
+- (NSDictionary *)enqueueTask:(NSDictionary *)task;
 - (NSArray<NSDictionary *> *)currentQueueSnapshot;
 @end
